@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PYDOKU Feedback</title>
+<style>
+:root{--navy:#14264d;--blue:#2854a0;--pale:#eef3ff;--ink:#17213b;--muted:#68758e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:var(--ink);
+background:radial-gradient(circle at top left,#526fae 0,#253e72 40%,#101b37 100%);padding:24px}
+.wrap{width:min(100%,760px);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;color:white}
+.brand{font-size:20px;font-weight:800;letter-spacing:1px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button,.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}
+nav button{background:#ffffff20;color:white;border:1px solid #ffffff45}
+nav button:hover{background:#ffffff35}
+.panel{background:#fff;border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:0 22px 65px #0004}
+h1{margin:0 0 9px;color:var(--navy);font-size:clamp(27px,5vw,36px)}
+.subtitle{margin:0 0 25px;color:var(--muted);line-height:1.6}
+label{display:block;font-weight:700;margin:18px 0 8px}
+input,select,textarea{width:100%;border:1px solid #cbd4e5;border-radius:11px;padding:14px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:135px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid #dbe7ff;border-color:var(--blue)}
+.btn{background:var(--blue);color:white;font-size:16px;margin-top:22px;width:100%;padding:15px}
+.btn:hover{background:#1c407f}
+.hidden{display:none!important}
+.center{text-align:center;padding:22px 4px}
+.check{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:#e2f7eb;color:#18834b;font-size:42px;margin:0 auto 20px}
+.secondary{background:#eaf0fc;color:var(--blue);margin-top:12px}
+.entry{border:1px solid #e0e6f0;border-radius:14px;padding:18px;margin-top:14px;background:#fff}
+.entry-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.entry-date{font-size:12px;color:var(--muted)}
+.rating{display:inline-block;background:#eaf0fc;color:#244b91;border-radius:20px;padding:6px 10px;font-size:13px;font-weight:700;margin:12px 0}
+.message{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.count{color:var(--muted);margin-top:0}
+.empty{background:var(--pale);padding:22px;border-radius:12px;color:var(--muted);text-align:center}
+.danger{background:#fff0f0;color:#a52b2b}
+footer{text-align:center;color:#ffffffb8;font-size:12px;margin:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">PYDOKU</div>
+  <nav>
+    <button type="button" onclick="showPage('form')">Feedback Form</button>
+    <button type="button" onclick="showPage('admin')">View Feedbacks</button>
+  </nav>
+</header>
+
+<main>
+<section id="formPage" class="panel">
+  <h1>Share Your Feedback</h1>
+  <p class="subtitle">Tell us what you think about PYDOKU. Your suggestions help us make the game better!</p>
+  <form id="feedbackForm">
+    <label for="name">Your name (optional)</label>
+    <input id="name" name="name" maxlength="60" placeholder="Enter your name">
+    <label for="rating">How would you rate PYDOKU?</label>
+    <select id="rating" name="rating" required>
+      <option value="">Choose a rating</option>
+      <option>Excellent</option><option>Good</option><option>Average</option><option>Needs improvement</option>
+    </select>
+    <label for="message">Your feedback</label>
+    <textarea id="message" name="message" maxlength="2000" required placeholder="Write your feedback here..."></textarea>
+    <button class="btn" type="submit">Submit Feedback</button>
+  </form>
+</section>
+
+<section id="thanksPage" class="panel hidden">
+  <div class="center">
+    <div class="check">✓</div>
+    <h1>Thank You!</h1>
+    <p class="subtitle">Your feedback has been saved on this browser. We appreciate you helping us improve PYDOKU.</p>
+    <button class="btn" onclick="showPage('form')">Submit Another Feedback</button>
+    <button class="btn secondary" onclick="showPage('admin')">View Saved Feedbacks</button>
+  </div>
+</section>
+
+<section id="adminPage" class="panel hidden">
+  <h1>All Feedbacks</h1>
+  <p id="feedbackCount" class="count">Total feedbacks: 0</p>
+  <div id="feedbackList"></div>
+  <button class="btn secondary" onclick="showPage('form')">Back to Feedback Form</button>
+  <button class="btn danger" onclick="clearFeedback()">Delete All Feedbacks</button>
+</section>
+</main>
+<footer>PYDOKU • Feedback Centre</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "pydoku_feedback_entries_v1";
+
+function getFeedback() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+  catch (error) { return []; }
+}
+function showPage(page) {
+  document.getElementById("formPage").classList.toggle("hidden", page !== "form");
+  document.getElementById("thanksPage").classList.toggle("hidden", page !== "thanks");
+  document.getElementById("adminPage").classList.toggle("hidden", page !== "admin");
+  if (page === "admin") renderFeedback();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.getElementById("feedbackForm").addEventListener("submit", function(event) {
+  event.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const rating = document.getElementById("rating").value;
+  const message = document.getElementById("message").value.trim();
+  if (!rating || !message) {
+    alert("Please choose a rating and write your feedback.");
+    return;
+  }
+  const entries = getFeedback();
+  entries.push({
+    name: name || "Anonymous",
+    rating,
+    message,
+    date: new Date().toLocaleString()
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    this.reset();
+    showPage("thanks");
+  } catch (error) {
+    alert("Your browser could not save the feedback. Check available storage space or browser settings.");
+  }
+});
+function safeText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[character]));
+}
+function renderFeedback() {
+  const entries = getFeedback();
+  document.getElementById("feedbackCount").textContent = "Total feedbacks: " + entries.length;
+  const list = document.getElementById("feedbackList");
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty">No feedback has been submitted yet.</div>';
+    return;
+  }
+  list.innerHTML = entries.slice().reverse().map(entry => `
+    <article class="entry">
+      <div class="entry-head">
+        <strong>${safeText(entry.name)}</strong>
+        <span class="entry-date">${safeText(entry.date)}</span>
+      </div>
+      <div class="rating">${safeText(entry.rating)}</div>
+      <div class="message">${safeText(entry.message)}</div>
+    </article>
+  `).join("");
+}
+function clearFeedback() {
+  if (confirm("Are you sure you want to permanently delete all feedback saved in this browser?")) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderFeedback();
+  }
+}
+</script>
+</body>
+</html>
